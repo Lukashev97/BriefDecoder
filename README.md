@@ -23,6 +23,49 @@ PostgreSQL (decode_runs: input, result, raw output, safe error, timestamps)
 
 ---
 
+## Что сделано (по ТЗ)
+
+**Backend (FastAPI)**
+- ✅ Эндпоинты `POST /v1/briefs/decode`, `GET /v1/briefs/runs/{run_id}`, `GET /health`
+- ✅ Приём сырого текста брифа + вызов LLM через абстракцию провайдера
+- ✅ Fake/mock-провайдер (работает без ключей) и реальный провайдер на **PydanticAI**
+- ✅ Валидация структурного вывода через **Pydantic** (`BriefResult`)
+- ✅ Хранение прогонов в **PostgreSQL** со всеми обязательными полями:
+  `id`, `status`, `input_text`, `result`, `raw_provider_output`,
+  `error_code`/`error_message`, `created_at`/`updated_at`
+- ✅ Безопасные ошибки: сбой провайдера/валидации → прогон `failed` с кодом,
+  без 5xx и утечки внутренних деталей
+
+**Обработка структурного вывода LLM** — покрыты все случаи:
+- ✅ валидный вывод
+- ✅ битый/некорректный JSON (`malformed_json`)
+- ✅ отсутствие обязательных полей (`validation_failed`)
+- ✅ неверное значение `severity` (`validation_failed`)
+- ✅ падение провайдера (`provider_failure`)
+
+**Chrome Extension (WXT + React + TS)**
+- ✅ Поле ввода брифа, кнопка запуска, состояние загрузки
+- ✅ Рендер результата (с бейджами severity), состояние ошибки, копирование JSON
+
+**Тесты**
+- ✅ Тесты валидации структурного вывода
+- ✅ Happy-path API с fake-провайдером
+- ✅ Failure-path тесты (провайдер/JSON/схема)
+- ✅ Typecheck + сборка расширения (`npm run compile`, `npm run build`)
+- Итого: **23 backend-теста зелёные**
+
+**Документация**
+- ✅ README (setup/run/test, fake + real провайдер)
+- ✅ [AI_USAGE.md](AI_USAGE.md) — как использовался AI-агент
+- ✅ [NOTES.md](NOTES.md) — допущения, компромиссы, дальнейшие шаги
+
+**Сознательно оставлено за рамками прототипа** (подробнее в [NOTES.md](NOTES.md)):
+decode синхронный (статус `pending` заведён на будущее); схема БД через
+`create_all` без Alembic; тесты на SQLite (интеграционного теста на Postgres нет);
+адрес бэкенда в расширении захардкожен.
+
+---
+
 ## Структура
 
 ```
